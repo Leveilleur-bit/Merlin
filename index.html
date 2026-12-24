@@ -208,6 +208,11 @@ input[type=range]{accent-color:var(--brass);width:100%}
       <p class="note">Cours et prix de revient en dollars, valeur en euros ; l'écart compare la valeur au prix de revient. Touche une ligne pour la modifier.</p>
       <div class="row"><button class="btn ghost" id="btn-add-pos">Ajouter une position</button></div>
     </div>
+    <div class="card" id="ex-card" hidden>
+      <h2>Soldes de l'Exchange</h2>
+      <div class="tw"><table class="pos"><thead><tr><th>Actif</th><th>Exchange</th><th>Merlin</th></tr></thead><tbody id="ex-body"></tbody></table></div>
+      <p class="note" id="ex-note"></p>
+    </div>
     <div class="card">
       <h2>Scénarios</h2>
       <label class="f">Bitcoin <span class="num" id="sc-b-v">0 %</span><input type="range" id="sc-b" min="-80" max="300" step="5" value="0"></label>
@@ -246,13 +251,18 @@ input[type=range]{accent-color:var(--brass);width:100%}
         <div class="kpi"><span class="k">Résultat clôturé</span><span class="v" id="pp-real">—</span></div>
       </div>
       <div class="row"><button class="btn" id="pp-new">Nouveau trade</button></div>
-      <p class="note">Les ordres (entrée à cours limite, objectif, stop) sont vérifiés à chaque mise à jour des cours, quand Merlin est ouvert.</p>
+      <p class="note">Les ordres (entrée à cours limite, objectif, stop) sont vérifiés à chaque mise à jour des cours. À l'ouverture, Merlin rejoue aussi les cours depuis ta dernière visite.</p>
     </div>
     <div class="card">
       <h2>Score des signaux</h2>
       <p class="note">Chaque idée long ou short avec une source est suivie toute seule avec une mise fictive de 100 $, sans levier : entrée au premier PE, sortie au premier objectif ou au stop. Ça ne touche pas au portefeuille virtuel.</p>
       <div class="tw"><table class="pos"><thead><tr><th>Source</th><th>Réussite</th><th>Moy. · total</th></tr></thead><tbody id="sg-body"></tbody></table></div>
       <div class="list" id="sg-list"></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2>Ordres réels</h2><button type="button" class="btn ghost" id="or-new">Ajouter</button></div>
+      <div id="or-list" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div class="list" id="or-hist"></div>
     </div>
     <div class="card"><h2>En cours</h2><div id="pp-list" style="display:flex;flex-direction:column;gap:10px"></div></div>
     <div class="card"><h2>Historique</h2><div class="list" id="pp-hist"></div>
@@ -266,7 +276,13 @@ input[type=range]{accent-color:var(--brass);width:100%}
       <div id="rv-out" style="display:flex;flex-direction:column;gap:10px"></div>
     </div>
     <div class="card">
-      <h2>Année <span id="f-year"></span></h2>
+      <h2>Bilan de l'année</h2>
+      <div class="row"><label class="f" style="flex:1">Année<select id="an-y"></select></label></div>
+      <div id="an-out" style="display:flex;flex-direction:column;gap:12px"></div>
+      <div class="row"><button type="button" class="btn" id="an-print">Version imprimable / PDF</button></div>
+    </div>
+    <div class="card">
+      <h2>Fiscalité <span id="f-year"></span></h2>
       <div class="kpis">
         <div class="kpi"><span class="k">Cédé contre euros</span><span class="v" id="f-cede">—</span></div>
         <div class="kpi"><span class="k">Plus-value estimée</span><span class="v" id="f-pv">—</span></div>
@@ -316,7 +332,7 @@ input[type=range]{accent-color:var(--brass);width:100%}
   <button data-v="v-home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
   <button data-v="v-pos"><span class="badge" id="pos-badge" hidden></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Positions</button>
   <button data-v="v-ideas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>Idées<span class="badge" id="idea-badge" hidden></span></button>
-  <button data-v="v-trade"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Fictif</button>
+  <button data-v="v-trade"><span class="badge" id="or-badge" hidden></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Fictif</button>
   <button data-v="v-fisc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>Bilan</button>
 </nav>
 
@@ -381,6 +397,26 @@ input[type=range]{accent-color:var(--brass);width:100%}
   <div class="callout" id="pp-size" style="font-size:13px"></div>
   <label class="f">Note<input id="pp-note" maxlength="200"></label>
   <div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-close>Annuler</button><button class="btn" value="ok">Ouvrir le trade</button></div>
+</form></dialog>
+
+<dialog id="dlg-or"><form method="dialog" id="f-or">
+  <h3 id="or-title">Ordre réel</h3>
+  <div class="grid2">
+    <label class="f">Actif<input id="or-actif" required maxlength="20" placeholder="BTC"></label>
+    <label class="f">Sens<select id="or-sens"><option value="achat">Achat</option><option value="vente">Vente</option></select></label>
+    <label class="f">Quantité<input id="or-q" type="number" step="any" min="0" inputmode="decimal" required></label>
+    <label class="f">Prix de l'ordre ($)<input id="or-px" type="number" step="any" min="0" inputmode="decimal" required></label>
+    <label class="f">Objectif TP ($)<input id="or-tp" type="number" step="any" inputmode="decimal"></label>
+    <label class="f">Stop SL ($)<input id="or-sl" type="number" step="any" inputmode="decimal"></label>
+    <label class="f">Statut<select id="or-st"><option value="pose">Posé</option><option value="rempli">Rempli</option><option value="vendu">Vendu</option><option value="annule">Annulé</option></select></label>
+    <label class="f">Frais totaux ($)<input id="or-fr" type="number" step="any" min="0" inputmode="decimal"></label>
+  </div>
+  <div class="grid2" id="or-in"><label class="f">Rempli à ($)<input id="or-pe" type="number" step="any" inputmode="decimal"></label><label class="f">Le<input id="or-de" type="date"></label></div>
+  <div class="grid2" id="or-out"><label class="f">Vendu à ($)<input id="or-ps" type="number" step="any" inputmode="decimal"></label><label class="f">Le<input id="or-ds" type="date"></label></div>
+  <label class="f">Note<input id="or-note" maxlength="200"></label>
+  <label class="row" id="or-ap-w" style="font-size:14px;color:var(--dim);flex-wrap:nowrap;align-items:flex-start"><input type="checkbox" id="or-ap" checked style="margin-top:3px"> <span>Mettre à jour le journal et la poche trading, réglé en USDC</span></label>
+  <div class="row" style="justify-content:space-between"><button type="button" class="btn danger" id="or-del">Supprimer</button>
+    <div class="row"><button type="button" class="btn ghost" data-close>Annuler</button><button class="btn" value="ok">Enregistrer</button></div></div>
 </form></dialog>
 
 <dialog id="dlg-ch"><form method="dialog">
@@ -451,7 +487,7 @@ var fmtE=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumF
 var fmtE2=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:2});
 var eur=function(v){return v==null||isNaN(v)?'—':fmtE.format(v);};
 var sEur=function(v){return v==null||isNaN(v)?'—':(v>0?'+':'')+fmtE.format(v);};
-function usd(v){if(v==null||isNaN(v))return '—';var a=Math.abs(v);var d=a>=1000?0:a>=1?2:a>=0.01?4:a>=0.0001?6:8;return (v<0?'−':'')+'$'+a.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});}
+function usd(v){if(v==null||isNaN(v))return '—';if(!+v)return '$0';var a=Math.abs(v);var d=a>=1000?0:a>=1?2:a>=0.01?4:a>=0.0001?6:8;return (v<0?'−':'')+'$'+a.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function qty(v){var a=Math.abs(v);return v.toLocaleString('fr-FR',{maximumFractionDigits:a>=1000?0:a>=1?4:8});}
 var pct=function(v){return v==null||isNaN(v)?'—':(v>0?'+':'')+Math.round(v*100)+' %';};
 var uid=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);};
@@ -462,11 +498,11 @@ function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 
 /* ---------- données ---------- */
 var DKEY='merlin_data',PKEY='merlin_prices',GKEY='merlin_gh';
-var EMPTY={version:1,reglages:{taux_impot:0.30,u:0},fiscal:{acquisitions:[],cessions:[]},positions:[],idees:[],journal:[],historique:[],trading_realise:[],paper_trades:[],signal_tests:[],deleted:{}};
+var EMPTY={version:1,reglages:{taux_impot:0.30,u:0},fiscal:{acquisitions:[],cessions:[]},positions:[],idees:[],journal:[],historique:[],trading_realise:[],paper_trades:[],signal_tests:[],ordres:[],deleted:{}};
 var D=lsGet(DKEY,null)||JSON.parse(JSON.stringify(EMPTY));
 var PR=lsGet(PKEY,{ts:0,p:{}});
 function norm(d){d=d||{};var e=Object.assign(JSON.parse(JSON.stringify(EMPTY)),JSON.parse(JSON.stringify(d)));/* conserve les champs inconnus */
-  ['positions','idees','journal','historique','trading_realise','paper_trades','signal_tests'].forEach(function(k){e[k]=Array.isArray(d[k])?d[k]:[];});if(d.historique_long_source)e.historique_long_source=d.historique_long_source;
+  ['positions','idees','journal','historique','trading_realise','paper_trades','signal_tests','ordres'].forEach(function(k){e[k]=Array.isArray(d[k])?d[k]:[];});if(d.historique_long_source)e.historique_long_source=d.historique_long_source;
   e.fiscal.acquisitions=(d.fiscal&&d.fiscal.acquisitions)||[];e.fiscal.cessions=(d.fiscal&&d.fiscal.cessions)||[];
   e.reglages=Object.assign({taux_impot:0.30,u:0},d.reglages||{});e.deleted=d.deleted||{};e.version=d.version||1;e.maj=d.maj;return e;}
 D=norm(D);
@@ -474,17 +510,23 @@ function save(push){D.maj=today();lsSet(DKEY,D);if(push!==false)schedulePush();r
 function del(arr,id){D.deleted[id]=Date.now();return arr.filter(function(x){return x.id!==id;});}
 
 /* ---------- cours (CoinGecko) ---------- */
-var fetching=false;
+var fetching=false,prVu=0;
+function coursFrais(){return Date.now()-PR.ts<30*60000;}
 var CGMAP={BTC:'bitcoin',ETH:'ethereum',SOL:'solana',XRP:'ripple',DOGE:'dogecoin',LINK:'chainlink',ADA:'cardano',AVAX:'avalanche-2',DOT:'polkadot',BNB:'binancecoin',SUI:'sui',ONDO:'ondo-finance',RSR:'reserve-rights-token',CRO:'crypto-com-chain',FET:'fetch-ai',PEPE:'pepe',TON:'the-open-network',LTC:'litecoin',TRX:'tron',NEAR:'near',APT:'aptos',ARB:'arbitrum',OP:'optimism',INJ:'injective-protocol',RENDER:'render-token',TAO:'bittensor',HYPE:'hyperliquid',POPCAT:'popcat',WIF:'dogwifcoin',SHIB:'shiba-inu',UNI:'uniswap',AAVE:'aave',ATOM:'cosmos'};
 function ideaCg(i){if(i.cg)return i.cg;var p=D.positions.find(function(x){return x.actif.toUpperCase()===String(i.actif).toUpperCase()&&x.cg;});return p?p.cg:CGMAP[String(i.actif).toUpperCase()]||'';}
-function ids(){return D.positions.map(function(p){return p.cg;}).concat(D.idees.filter(function(i){return i.statut==='a_faire';}).map(ideaCg)).concat(D.paper_trades.concat(D.signal_tests).filter(function(t){return t.statut!=='clos';}).map(function(t){return t.cg;})).filter(Boolean).filter(function(v,i,a){return a.indexOf(v)===i;});}
+function ids(){return D.positions.map(function(p){return p.cg;}).concat(D.idees.filter(function(i){return i.statut==='a_faire';}).map(ideaCg)).concat(D.paper_trades.concat(D.signal_tests,D.ordres).filter(function(t){return ['clos','vendu','annule'].indexOf(t.statut)<0;}).map(function(t){return t.cg;})).filter(Boolean).filter(function(v,i,a){return a.indexOf(v)===i;});}
 function refreshPrices(force){
   var list=ids();if(!list.length||fetching)return;
-  if(!force&&Date.now()-PR.ts<120000)return;
+  if(!force&&Date.now()-prVu<110000)return;
   fetching=true;
-  fetch('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(list.join(','))+'&vs_currencies=eur,usd&include_24hr_change=true')
+  fetch('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(list.join(','))+'&vs_currencies=eur,usd&include_24hr_change=true&include_last_updated_at=true',{cache:'no-store'})
   .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
-  .then(function(j){PR={ts:Date.now(),p:j};lsSet(PKEY,PR);paperCheck();if(signalsCheck())save();snapshot();renderAll();})
+  .then(function(j){var lu=Math.max.apply(0,Object.keys(j).map(function(k){return+(j[k]&&j[k].last_updated_at)||0;}));
+    /* heure réelle du cours ; un cours de plus de 30 min n'est ni enregistré ni utilisé pour les ordres */
+    if(!lu)throw new Error('vide');var ts=Math.min(Date.now(),lu*1000);
+    PR={ts:ts,p:j};lsSet(PKEY,PR);prVu=Date.now();renderAll();
+    if(!coursFrais()){toast('Cours périmés reçus : rien n’est enregistré');return;}
+    return apresSync().then(rattrape).then(function(){paperCheck();if(signalsCheck()|ordCheck())save();snapshot();renderAll();});})
   .catch(function(){toast('Cours indisponibles, affichage des derniers connus');})
   .finally(function(){fetching=false;});
 }
@@ -500,7 +542,7 @@ function rows(){
   }).sort(function(a,b){return(b.val||0)-(a.val||0);});
 }
 function total(){return rows().reduce(function(s,r){return s+(r.val||0);},0);}
-function snapshot(){var t=total();if(!t)return;var d=today();var h=D.historique.filter(function(x){return x.date!==d;});
+function snapshot(){var t=total();if(!t||!coursFrais())return;var d=today();var h=D.historique.filter(function(x){return x.date!==d;});
   var bt=PR.p.bitcoin;h.push({id:'h'+d,date:d,valeur_eur:Math.round(t),btc_eur:bt?Math.round(bt.eur):null,u:Date.now()});h.sort(function(a,b){return a.date<b.date?-1:1;});D.historique=h;save();}
 
 /* ---------- fiscalité (formule 2086) ---------- */
@@ -521,7 +563,7 @@ function renderHome(){
   var out=D.fiscal.cessions.reduce(function(s,c){return s+ +c.montant_eur;},0);
   var ch=rows().reduce(function(s,r){return s+(r.pr&&r.pr.ch!=null&&r.val?r.val-r.val/(1+r.pr.ch/100):0);},0);
   $('h-total').textContent=t?eur(t):'—';
-  $('h-sub').innerHTML=PR.ts?('<span class="'+(ch>=0?'up':'down')+'">'+sEur(ch)+' sur 24 h</span> · cours de '+new Date(PR.ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})):'Cours en attente…';
+  $('h-sub').innerHTML=PR.ts?('<span class="'+(ch>=0?'up':'down')+'">'+sEur(ch)+' sur 24 h</span> · '+(coursFrais()?'cours de '+new Date(PR.ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'<span class="warn">cours du '+new Date(PR.ts).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+', pas à jour</span>')):'Cours en attente…';
   $('k-mise').textContent=eur(mise);$('k-out').textContent=eur(out);
   var g=t+out-mise;$('k-gain').textContent=t?sEur(g):'—';$('k-gain').className='v '+(g>=0?'up':'down');
   $('k-mult').textContent=t&&mise?'× '+((t+out)/mise).toFixed(1).replace('.',','):'—';
@@ -673,7 +715,7 @@ function sim(){
   $('sim-pv').textContent=eur(pv);$('sim-imp').textContent=eur(imp);$('sim-net').textContent=eur(x-imp);
   $('sim-note').textContent='Environ '+Math.round(pv/x*100)+' % de chaque euro retiré est une plus-value. Portefeuille retenu : '+eur(t)+'.';
 }
-function renderAll(){renderHome();renderPos();renderIdeas();renderJournal();renderFisc();renderPaper();renderSignals();renderDecl();renderScen();renderReview();}
+function renderAll(){renderHome();renderPos();renderIdeas();renderJournal();renderFisc();renderPaper();renderSignals();renderDecl();renderScen();renderReview();renderOrd();renderEx();renderAn();}
 /* ---------- paliers de prise de bénéfices ---------- */
 function parsePal(t){return String(t||'').split(/[,;\n]+/).map(function(x){x=x.trim();if(!x)return null;
   var e=/(✓|✔|ok)\s*$/i.test(x)?'ok':'attente';x=x.replace(/(✓|✔|ok)\s*$/i,'').trim();
@@ -747,12 +789,33 @@ function signalsSync(){var ch=false;
     if(i.statut==='abandonne'&&t.statut==='attente'){D.signal_tests=del(D.signal_tests,t.id);ch=true;return;}
     if((i.u||0)>(t.idee_u||0)){sgFrom(i,t);ch=true;}});
   return ch;}
-function signalsCheck(){var ch=false,now=Date.now();
-  D.signal_tests.forEach(function(t){var q=PR.p[t.cg];if(!q||t.statut==='clos')return;var px=q.usd,L=t.sens==='long';
-    if(t.statut==='attente'){if(L?px<=t.limite:px>=t.limite){t.statut='ouvert';t.entree=t.limite;t.u=now;ch=true;}return;}
-    var close=function(p,w){t.statut='clos';t.sortie=p;t.raison_cloture=w;t.clos_le=today();t.pnl=ppPnl(t,p);t.u=now;ch=true;};
-    if(t.sl!=null&&(L?px<=t.sl:px>=t.sl))close(t.sl,'Stop');else if(t.tp!=null&&(L?px>=t.tp:px<=t.tp))close(t.tp,'Objectif');});
-  return ch;}
+function sgStep(t,px,jour){var ch=false,now=Date.now(),L=t.sens==='long';if(t.statut==='clos')return false;
+  if(t.statut==='attente'){if(L?px<=t.limite:px>=t.limite){t.statut='ouvert';t.entree=t.limite;t.u=t.vu=now;ch=true;}return ch;}
+  var close=function(p,w){t.statut='clos';t.sortie=p;t.raison_cloture=w;t.clos_le=jour;t.pnl=ppPnl(t,p);t.u=t.vu=now;ch=true;};
+  if(t.sl!=null&&(L?px<=t.sl:px>=t.sl))close(t.sl,'Stop');else if(t.tp!=null&&(L?px>=t.tp:px<=t.tp))close(t.tp,'Objectif');return ch;}
+function signalsCheck(){var ch=false;D.signal_tests.forEach(function(t){var q=PR.p[t.cg];if(!q||enRetard(t))return;if(sgStep(t,q.usd,today()))ch=true;});return ch;}
+/* ---------- rattrapage : rejoue les cours depuis la dernière visite ---------- */
+var RT_GAP=3600e3,rtEchecs=0;
+function vuDe(t){return+(t.vu||t.u||0);}
+function enRetard(t){return rtEchecs<3&&Date.now()-vuDe(t)>RT_GAP;}
+function rattrape(){var now=Date.now(),besoin={},L=[];
+  D.paper_trades.forEach(function(t){if(t.statut==='attente'||t.statut==='ouvert')L.push([t,ppStep]);});
+  D.signal_tests.forEach(function(t){if(t.statut!=='clos')L.push([t,sgStep]);});
+  D.ordres.forEach(function(t){if(t.statut==='pose'||t.statut==='rempli')L.push([t,ordStep]);});
+  L=L.filter(function(x){return x[0].cg&&vuDe(x[0])&&now-vuDe(x[0])>RT_GAP;});
+  L.forEach(function(x){var c=x[0].cg;besoin[c]=Math.min(besoin[c]||now,vuDe(x[0]));});
+  var cs=Object.keys(besoin);if(!cs.length)return Promise.resolve();
+  var ch=false,msg=[];
+  return cs.reduce(function(p,c){return p.then(function(){
+    var j=Math.min(365,Math.max(1,Math.ceil((now-besoin[c])/864e5)));
+    return fetch('https://api.coingecko.com/api/v3/coins/'+encodeURIComponent(c)+'/market_chart?vs_currency=usd&days='+j,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){
+      var pts=(d.prices||[]).filter(function(q){return q[1]>0;});if(!pts.length)throw 0;
+      L.forEach(function(x){var t=x[0];if(t.cg!==c)return;var v=vuDe(t),avant=t.statut;
+        pts.forEach(function(q){if(q[0]>v&&q[0]<=now)x[1](t,q[1],new Date(q[0]).toISOString().slice(0,10),true);});
+        if(t.statut==='clos'&&avant!=='clos'&&t.num)msg.push('#'+t.num+' clôturé le '+t.clos_le.slice(8)+'/'+t.clos_le.slice(5,7)+' ('+t.raison_cloture+')');
+        t.vu=now;t.u=now;ch=true;});});});},Promise.resolve())
+  .then(function(){rtEchecs=0;},function(){rtEchecs++;})
+  .then(function(){if(ch)save();if(msg.length)toast(msg.join(' · '));});}
 function renderSignals(){var by={};
   D.signal_tests.forEach(function(t){var k=t.source||'Sans source';by[k]=by[k]||{n:0,w:0,sum:0,open:0,wait:0};var b=by[k];
     if(t.statut==='clos'){b.n++;var r=(+t.pnl||0)/t.mise;b.sum+=r;if(r>0)b.w++;}else if(t.statut==='ouvert')b.open++;else b.wait++;});
@@ -800,27 +863,30 @@ function ppPnl(t,px){if(px==null)return null;return(+t.realise||0)+ppRaw(t,px,t.
 function ppFix(t){var L=t.sens==='long',e=t.entree;
   if(t.sl_pct!=null&&t.sl==null)t.sl=+(e*(L?1-t.sl_pct/100:1+t.sl_pct/100)).toFixed(2);
   (t.tps||[]).forEach(function(x){if(x.prix==null&&x.pct!=null)x.prix=+(e*(L?1+x.pct/100:1-x.pct/100)).toFixed(2);});}
-function paperCheck(){var ch=false,now=Date.now();
-  D.paper_trades.forEach(function(t){var px=ppPx(t);if(px==null)return;var L=t.sens==='long';
-    if(t.statut==='marche'){t.statut='ouvert';t.entree=px;t.ouvert_le=today();ppFix(t);t.u=now;ch=true;return;}
-    if(t.statut==='attente'){if(L?px<=t.limite:px>=t.limite){t.statut='ouvert';t.entree=t.limite;t.ouvert_le=today();ppFix(t);t.u=now;ch=true;}return;}
+/* un pas du moteur : applique le cours px (au jour donné) à un trade ; renvoie true si quelque chose change */
+function ppStep(t,px,jour,passe){var ch=false,now=Date.now();if(passe&&(t.statut==='marche'||t.statut==='clos'))return false;
+  (function(){var L=t.sens==='long';
+    if(t.statut==='marche'){t.statut='ouvert';t.entree=px;t.ouvert_le=jour;ppFix(t);t.u=t.vu=now;ch=true;return;}
+    if(t.statut==='attente'){if(L?px<=t.limite:px>=t.limite){t.statut='ouvert';t.entree=t.limite;t.ouvert_le=jour;ppFix(t);t.u=t.vu=now;ch=true;}return;}
     if(t.statut==='ouvert'){ppFix(t);
       /* plus haut (long) / plus bas (short) atteint, pour le stop suiveur */
-      var ex=t.extreme==null?t.entree:+t.extreme;if(L?px>ex:px<ex){t.extreme=px;t.u=now;ch=true;ex=px;}
+      var ex=t.extreme==null?t.entree:+t.extreme;if(L?px>ex:px<ex){t.extreme=px;t.u=t.vu=now;ch=true;ex=px;}
       var ns=t.sl;
       if(t.trail_pct>0){var tr=+(ex*(L?1-t.trail_pct/100:1+t.trail_pct/100)).toFixed(2);if(ns==null||(L?tr>ns:tr<ns))ns=tr;}
       if(t.be&&((t.tps||[]).some(function(x){return x.etat==='ok';})||+t.realise>0)&&(ns==null||(L?t.entree>ns:t.entree<ns)))ns=t.entree;
-      if(ns!==t.sl){t.sl=ns;t.sl_bouge=true;t.u=now;ch=true;}}
+      if(ns!==t.sl){t.sl=ns;t.sl_bouge=true;t.u=t.vu=now;ch=true;}}
     if(t.statut!=='ouvert')return;
-    var close=function(p,why){t.statut='clos';t.sortie=p;t.raison_cloture=why;t.clos_le=today();t.pnl=ppPnl(t,p);t.u=now;ch=true;};
-    if(t.fermer){close(px,'Manuel');return;}
+    var close=function(p,why){t.statut='clos';t.sortie=p;t.raison_cloture=why;t.clos_le=jour;t.pnl=ppPnl(t,p);t.u=t.vu=now;ch=true;};
+    if(t.fermer&&!passe){close(px,'Manuel');return;}
     if(t.sl!=null&&(L?px<=t.sl:px>=t.sl)){close(t.sl,'Stop');return;}
     var P=(t.tps||[]).filter(function(x){return x.etat!=='ok'&&x.prix!=null;});
     for(var k=0;k<P.length;k++){var x=P[k];if(!(L?px>=x.prix:px<=x.prix))break;
-      var part=Math.min(ppReste(t),(+x.part||100)/100);t.realise=(+t.realise||0)+ppRaw(t,x.prix,t.mise*part);t.reste=+(ppReste(t)-part).toFixed(6);x.etat='ok';t.u=now;ch=true;
-      if(t.reste<=1e-6){t.statut='clos';t.sortie=x.prix;t.raison_cloture='Objectifs';t.clos_le=today();t.pnl=+t.realise;return;}}
+      var part=Math.min(ppReste(t),(+x.part||100)/100);t.realise=(+t.realise||0)+ppRaw(t,x.prix,t.mise*part);t.reste=+(ppReste(t)-part).toFixed(6);x.etat='ok';t.u=t.vu=now;ch=true;
+      if(t.reste<=1e-6){t.statut='clos';t.sortie=x.prix;t.raison_cloture='Objectifs';t.clos_le=jour;t.pnl=+t.realise;return;}}
     if(t.tp!=null&&(L?px>=t.tp:px<=t.tp)){close(t.tp,'Objectif');return;}
-    if(ppReste(t)>0&&ppRaw(t,px,t.mise*ppReste(t))<=-t.mise*ppReste(t))close(px,'Liquidé');});
+    if(ppReste(t)>0&&ppRaw(t,px,t.mise*ppReste(t))<=-t.mise*ppReste(t))close(px,'Liquidé');})();return ch;}
+function paperCheck(){var ch=false,now=Date.now();
+  D.paper_trades.forEach(function(t){var px=ppPx(t);if(px==null||t.statut==='clos'||(t.statut!=='marche'&&enRetard(t)))return;if(ppStep(t,px,today()))ch=true;});
   if(ch){save();toast('Trade virtuel mis à jour');}}
 function ppStats(){var cap=ppCap(),real=0,open=0,lat=0,w=0,n=0;
   D.paper_trades.forEach(function(t){if(t.statut==='clos'){real+= +t.pnl||0;n++;if((+t.pnl||0)>0)w++;}else{open+= t.mise*ppReste(t);real+= +t.realise||0;if(t.statut==='ouvert'){var q=ppPx(t);lat+=q!=null?ppRaw(t,q,t.mise*ppReste(t)):0;}}});
@@ -841,11 +907,107 @@ function renderPaper(){var st=ppStats(),g=st.total-st.cap;
   $('pp-hist').innerHTML=C.map(function(t){var p=+t.pnl||0;return'<div class="li" data-cn="'+esc(t.id)+'"><span class="d">'+esc(t.clos_le||'')+'</span><span class="m"><b><span class="num faint">#'+(t.num||'?')+'</span> '+esc(t.actif)+' '+(t.sens==='long'?'long':'short')+(t.levier>1?' ×'+t.levier:'')+(t.tag?' <span class="pill faint" style="font-size:10px">'+esc(t.tag)+'</span>':'')+'</b><span>'+usd(t.entree)+' → '+usd(t.sortie)+' · '+esc(t.raison_cloture||'')+(t.lecon?' · '+esc(t.lecon):'')+'</span></span><span class="num '+(p>=0?'up':'down')+'">'+(p>=0?'+':'')+usd(p)+'</span></div>';}).join('')||'<div class="empty">Pas encore de trade clôturé.</div>';
 }
 
+/* ---------- ordres réels ---------- */
+var EKEY='merlin_ex',EX=lsGet(EKEY,null);
+function dj(d){return d?d.slice(8,10)+'/'+d.slice(5,7):'';}
+/* note seulement que le cours a touché un niveau : c'est toi (ou l'Exchange) qui confirmes l'exécution */
+function ordStep(o,px,jour){var A=o.sens!=='vente',ch=false;
+  if(o.statut==='pose'&&!o.touche_le&&(A?px<=o.prix:px>=o.prix)){o.touche_le=jour;ch=true;}
+  else if(A&&(o.statut==='rempli'||(o.statut==='pose'&&o.touche_le))&&!o.sortie_vue){
+    if(o.sl!=null&&px<=o.sl){o.sortie_vue={type:'Stop',prix:o.sl,date:jour};ch=true;}
+    else if(o.tp!=null&&px>=o.tp){o.sortie_vue={type:'Objectif',prix:o.tp,date:jour};ch=true;}}
+  if(ch)o.u=o.vu=Date.now();return ch;}
+function ordCheck(){var ch=false;D.ordres.forEach(function(o){var q=PR.p[o.cg];if(!q||(o.statut!=='pose'&&o.statut!=='rempli')||enRetard(o))return;if(ordStep(o,q.usd,today()))ch=true;});return ch;}
+function ordNet(o){if(o.statut!=='vendu'||o.sens==='vente')return null;return o.quantite*((+o.prix_sortie||0)-(+o.prix_exec||o.prix))-(+o.frais||0);}
+/* ordre exécuté retrouvé dans l'export automatique de l'Exchange */
+function ordEx(o){if(!EX||!EX.executes)return null;return EX.executes.filter(function(x){return x.actif===o.actif&&x.sens===o.sens&&Math.abs(x.prix_ordre/o.prix-1)<0.001&&x.date>=o.date;})[0]||null;}
+function ordAlerte(o){var e=o.statut==='pose'?ordEx(o):null;
+  if(e)return'L\'Exchange confirme : exécuté à '+usd(e.prix)+' le '+dj(e.date)+'.';
+  if(o.statut==='pose'&&o.touche_le)return usd(o.prix)+' touché le '+dj(o.touche_le)+' : ordre sans doute rempli.'+(o.sortie_vue?' '+o.sortie_vue.type+' touché ensuite le '+dj(o.sortie_vue.date)+'.':'');
+  if(o.statut==='rempli'&&o.sortie_vue)return o.sortie_vue.type+' touché le '+dj(o.sortie_vue.date)+' : sans doute vendu.';return'';}
+var ORS={pose:['Posé','warn'],rempli:['Rempli','up'],vendu:['Vendu','dim'],annule:['Annulé','faint']};
+function renderOrd(){var A=D.ordres.filter(function(o){return o.statut==='pose'||(o.statut==='rempli'&&o.sens!=='vente');}).sort(function(a,b){return a.date<b.date?1:-1;}),n=A.filter(ordAlerte).length;
+  $('or-badge').hidden=!n;$('or-badge').textContent=n;
+  $('or-list').innerHTML=A.map(function(o){var q=PR.p[o.cg],pe=+o.prix_exec||o.prix,p=o.statut==='rempli'&&q?o.quantite*(q.usd-pe)-(+o.frais||0):null,al=ordAlerte(o);
+    return'<div class="idea'+(al?' hit':'')+'" style="cursor:default"><div class="hd"><b>'+esc(o.actif)+'</b><span class="pill '+(o.sens==='vente'?'down':'up')+'">'+(o.sens==='vente'?'Vente':'Achat')+'</span><span class="pill '+ORS[o.statut][1]+'">'+ORS[o.statut][0]+'</span><span class="num '+(p==null?'faint':p>=0?'up':'down')+'" style="margin-left:auto;font-size:13px">'+(p==null?esc(dj(o.date)):(p>=0?'+':'')+usd(p))+'</span></div>'+
+      '<div class="num" style="font-size:13px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px"><span>'+qty(+o.quantite)+' à '+usd(pe)+'</span><span class="dim">Cours '+(q?usd(q.usd):'—')+'</span>'+(o.sens==='vente'?'':'<span class="up">TP '+(o.tp!=null?usd(o.tp):'aucun')+'</span><span class="down">SL '+(o.sl!=null?usd(o.sl):'à préciser')+'</span>')+'</div>'+
+      (al?'<p style="color:var(--lantern)">'+esc(al)+'</p>':'')+(o.note?'<p>'+esc(o.note)+'</p>':'')+
+      '<div class="row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-or="'+esc(o.id)+'">Modifier</button>'+(o.statut==='pose'?'<button type="button" class="btn" data-or="'+esc(o.id)+'" data-st="rempli">Rempli</button>':'<button type="button" class="btn" data-or="'+esc(o.id)+'" data-st="vendu">Vendu</button>')+'</div></div>';}).join('')||'<div class="empty">Aucun ordre réel en cours.</div>';
+  var C=D.ordres.filter(function(o){return A.indexOf(o)<0;}).sort(function(a,b){return(a.date_sortie||a.date)<(b.date_sortie||b.date)?1:-1;});
+  $('or-hist').innerHTML=C.map(function(o){var g=ordNet(o);return'<div class="li" data-or="'+esc(o.id)+'"><span class="d">'+esc(o.date_sortie||o.date_exec||o.date)+'</span><span class="m"><b>'+esc(o.actif)+' '+qty(+o.quantite)+'</b><span>'+usd(+o.prix_exec||o.prix)+(o.statut==='vendu'?' → '+usd(o.prix_sortie):'')+' · '+ORS[o.statut][0]+'</span></span><span class="num '+(g==null?'faint':g>=0?'up':'down')+'">'+(g==null?'—':(g>=0?'+':'')+usd(g))+'</span></div>';}).join('');}
+var editOr=null;
+function openOrd(o,st){editOr=o;var v=function(id,x){$(id).value=x==null?'':x;};st=st||(o?o.statut:'pose');
+  $('or-title').textContent=o?'Ordre réel · '+o.actif:'Nouvel ordre réel';v('or-actif',o&&o.actif);v('or-sens',o?o.sens:'achat');v('or-q',o&&o.quantite);v('or-px',o&&o.prix);v('or-tp',o&&o.tp);v('or-sl',o&&o.sl);v('or-st',st);v('or-fr',o&&o.frais);v('or-note',o&&o.note);
+  var e=o?ordEx(o):null,sv=o&&o.sortie_vue;
+  v('or-pe',o?(o.prix_exec||(e?e.prix:o.prix)):null);v('or-de',o&&(o.date_exec||(e?e.date:o.touche_le))||today());v('or-ps',o&&(o.prix_sortie||(sv?sv.prix:null)));v('or-ds',o&&(o.date_sortie||(sv?sv.date:null))||today());
+  $('or-del').hidden=!o;$('or-ap').checked=true;ordForm();$('dlg-or').showModal();}
+function ordForm(){var st=$('or-st').value;$('or-in').hidden=!(st==='rempli'||st==='vendu');$('or-out').hidden=st!=='vendu';
+  $('or-ps').required=st==='vendu';$('or-ap-w').hidden=!((st==='rempli'||st==='vendu')&&!(editOr&&editOr.j_in&&(st==='rempli'||editOr.j_out)));}
+$('or-st').addEventListener('change',ordForm);$('or-new').addEventListener('click',function(){openOrd(null);});
+$('v-trade').addEventListener('click',function(e){var b=e.target.closest('[data-or]');if(!b)return;var o=D.ordres.find(function(x){return x.id===b.dataset.or;});if(o)openOrd(o,b.dataset.st);});
+$('or-del').addEventListener('click',function(){if(!editOr)return;D.ordres=del(D.ordres,editOr.id);$('dlg-or').close();save();});
+function posTrading(actif,cg,creer){var L=D.positions.filter(function(p){return p.actif===actif;}),p=L.filter(function(x){return poche(x)==='trading';})[0];
+  if(!p&&creer){p={id:uid(),actif:actif,cg:cg||'',quantite:0,cout_usd:0,poche:'trading',note:'Créée depuis un ordre réel',u:Date.now()};D.positions.push(p);}return p||L[0];}
+function mouv(actif,cg,dq,dusd){var p=posTrading(actif,cg,dq>0);if(!p)return 0;var c=0;
+  if(dq>0){p.quantite+=dq;p.cout_usd=(+p.cout_usd||0)+dusd;}else if(p.quantite>0){var fr=Math.min(1,-dq/p.quantite);c=(+p.cout_usd||0)*fr;p.cout_usd=(+p.cout_usd||0)-c;p.quantite=Math.max(0,+(p.quantite+dq).toFixed(10));}
+  p.u=Date.now();if(p.quantite<=1e-9&&p.note==='Créée depuis un ordre réel')D.positions=del(D.positions,p.id);return c;}
+function ordApply(o){var A=o.sens!=='vente',pe=+o.prix_exec||o.prix,m=o.quantite*pe,J=function(type,usdv,date){var id=uid();D.journal.push({id:id,date:date,type:type,actif:o.actif,quantite:o.quantite,montant_usd:+usdv.toFixed(2),montant_eur:null,note:'Ordre réel à '+usd(type==='achat'||!A?pe:o.prix_sortie),u:Date.now()});return id;};
+  if((o.statut==='rempli'||o.statut==='vendu')&&!o.j_in){
+    if(A){mouv(o.actif,o.cg,o.quantite,m);mouv('USDC','usd-coin',-m,0);}else{mouv(o.actif,o.cg,-o.quantite,0);mouv('USDC','usd-coin',m,m);}
+    o.j_in=J(A?'achat':'vente',m,o.date_exec);}
+  if(A&&o.statut==='vendu'&&!o.j_out){var r=o.quantite*o.prix_sortie;mouv(o.actif,o.cg,-o.quantite,0);mouv('USDC','usd-coin',r,r);if(+o.frais)mouv('USDC','usd-coin',-o.frais,0);
+    o.j_out=J('vente',r,o.date_sortie);D.trading_realise.push({id:uid(),actif:o.actif,usd:+ordNet(o).toFixed(2),note:'Ordre réel vendu le '+o.date_sortie,u:Date.now()});}}
+$('f-or').addEventListener('submit',function(e){if(e.submitter&&e.submitter.value!=='ok')return;var n=function(id){var x=parseFloat($(id).value);return isNaN(x)?null:x;};
+  var o=editOr||{id:uid(),date:today(),vu:Date.now()},st=$('or-st').value,px=n('or-px'),sl=n('or-sl'),tp=n('or-tp');
+  if(o.prix!==px||o.sl!==sl||o.tp!==tp){delete o.sortie_vue;if(o.prix!==px)delete o.touche_le;o.vu=Date.now();}
+  o.actif=$('or-actif').value.trim().toUpperCase();o.cg=o.cg||ideaCg({actif:o.actif});o.sens=$('or-sens').value;o.quantite=n('or-q');o.prix=px;o.tp=tp;o.sl=sl;o.frais=n('or-fr');o.note=$('or-note').value.trim();
+  if(st==='vendu'&&o.sens==='vente')st='rempli';o.statut=st;
+  if(st==='rempli'||st==='vendu'){o.prix_exec=n('or-pe')||px;o.date_exec=$('or-de').value||today();}if(st==='vendu'){o.prix_sortie=n('or-ps');o.date_sortie=$('or-ds').value||today();}
+  if(!editOr)D.ordres.push(o);if((st==='rempli'||st==='vendu')&&$('or-ap').checked)ordApply(o);o.u=Date.now();save();refreshPrices(true);});
+/* ---------- soldes de l'Exchange (lecture automatique) ---------- */
+function renderEx(){var c=$('ex-card');c.hidden=!EX;if(!EX)return;var m={};D.positions.forEach(function(p){m[p.actif]=(m[p.actif]||0)+ +p.quantite;});
+  $('ex-body').innerHTML=(EX.soldes||[]).filter(function(s){return s.quantite>0;}).map(function(s){var q=m[s.actif],p=D.positions.filter(function(x){return x.actif===s.actif;})[0];
+    return'<tr'+(p?' class="click" data-id="'+esc(p.id)+'"':'')+'><td><span class="asset">'+esc(s.actif)+'</span></td><td class="num">'+qty(s.quantite)+'</td><td class="num '+(q==null||q<s.quantite*0.995?'warn':'')+'">'+(q==null?'absent':qty(q))+'</td></tr>';}).join('')||'<tr><td colspan="3" class="empty">Aucun solde reçu.</td></tr>';
+  $('ex-note').textContent=(EX.erreur?'Dernière lecture en échec : '+EX.erreur+'. ':'')+(EX.maj?'Lu le '+new Date(EX.maj).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'. ':'')+'Merlin compte aussi l\'appli Crypto.com et tes wallets : il doit être au moins égal à l\'Exchange.';}
+$('ex-body').addEventListener('click',function(e){var r=e.target.closest('tr[data-id]');if(!r)return;var p=D.positions.find(function(x){return x.id===r.dataset.id;});if(p)openPos(p);});
+/* ---------- bilan de l'année ---------- */
+var AKEY='merlin_an',AN=lsGet(AKEY,{ts:0,p:{}}),anBusy=false;
+function anLoad(){if(anBusy||Date.now()-AN.ts<12*3600e3)return;var L=D.positions.map(function(p){return p.cg;}).filter(function(v,i,a){return v&&a.indexOf(v)===i;});if(!L.length)return;anBusy=true;
+  fetch('https://api.coingecko.com/api/v3/coins/markets?vs_currency=eur&ids='+encodeURIComponent(L.join(','))+'&price_change_percentage=1y').then(function(r){if(!r.ok)throw 0;return r.json();})
+  .then(function(j){var m={};j.forEach(function(c){m[c.id]=c.price_change_percentage_1y_in_currency;});AN={ts:Date.now(),p:m};lsSet(AKEY,AN);renderAn();}).catch(function(){}).finally(function(){anBusy=false;});}
+function anData(Y){var ev=evoSeries(),av=ev.filter(function(p){return p.date<Y+'-01-01';}),du=ev.filter(function(p){return p.date.slice(0,4)===Y;});if(!du.length)return null;
+  var a=av.length?av[av.length-1]:du[0],b=du[du.length-1],ms=[],pr=a;
+  for(var m=1;m<=12;m++){var k=Y+'-'+String(m).padStart(2,'0'),x=du.filter(function(p){return p.date.slice(0,7)===k;});if(!x.length)continue;var l=x[x.length-1];ms.push({m:MOIS[m-1],v:l.val,r:l.val-pr.val-(l.mise-pr.mise)});pr=l;}
+  var hi=du.reduce(function(s,p){return p.val>s.val?p:s;},du[0]),lo=du.reduce(function(s,p){return p.val<s.val?p:s;},du[0]);
+  var inY=function(d){return d&&d.slice(0,4)===Y;},T=D.paper_trades.filter(function(t){return t.statut==='clos'&&inY(t.clos_le);}),S=D.signal_tests.filter(function(t){return t.statut==='clos'&&inY(t.clos_le);}),O=D.ordres.filter(function(o){return ordNet(o)!=null&&inY(o.date_sortie);});
+  var sum=function(L,f){return L.reduce(function(s,x){return s+(+f(x)||0);},0);};
+  return{a:a,b:b,net:b.mise-a.mise,res:b.val-a.val-(b.mise-a.mise),btc:a.btc&&b.btc?b.btc/a.btc-1:null,hi:hi,lo:lo,ms:ms,
+    T:{n:T.length,w:T.filter(function(t){return+t.pnl>0;}).length,s:sum(T,function(t){return t.pnl;})},S:{n:S.length,w:S.filter(function(t){return+t.pnl>0;}).length,s:sum(S,function(t){return t.pnl;})},O:{n:O.length,w:O.filter(function(o){return ordNet(o)>0;}).length,s:sum(O,ordNet)},d:decl(Y),cour:Y===String(new Date().getFullYear())};}
+function anCrypto(){var g={};rows().forEach(function(r){if(STABLE[r.p.actif]||r.p.actif==='NFT')return;var x=g[r.p.actif]=g[r.p.actif]||{a:r.p.actif,v:0,vu:0,c:0,y:r.p.cg?AN.p[r.p.cg]:null};x.v+=r.val||0;x.vu+=r.valUsd||0;x.c+=+r.p.cout_usd||0;});
+  return Object.keys(g).map(function(k){return g[k];}).filter(function(x){return x.v>=20;}).sort(function(a,b){return b.v-a.v;});}
+var anTr=function(x){return x.n?x.n+' clos, '+x.w+' gagnant'+(x.w>1?'s':'')+' · '+(x.s>=0?'+':'')+usd(x.s):'aucun';};
+function anTables(Y,A){var c=function(v){return v==null||isNaN(v)?'faint':v>=0?'up':'down';};
+  return'<div class="tw"><table class="pos"><thead><tr><th>Mois</th><th>Valeur</th><th>Résultat</th></tr></thead><tbody>'+A.ms.map(function(m){return'<tr><td>'+m.m+'</td><td class="num">'+eur(m.v)+'</td><td class="num '+c(m.r)+'">'+sEur(m.r)+'</td></tr>';}).join('')+'</tbody></table></div>'+
+    (A.cour?'<div class="tw"><table class="pos"><thead><tr><th>Crypto</th><th>Cours sur 1 an</th><th>Résultat latent</th></tr></thead><tbody>'+anCrypto().map(function(x){var e=x.c?x.vu-x.c:null;return'<tr><td><span class="asset">'+esc(x.a)+'<small class="num">'+eur(x.v)+'</small></span></td><td class="num '+c(x.y)+'">'+(x.y==null?'—':pct(x.y/100))+'</td><td class="num '+c(e)+'">'+(e==null?'—':(e>=0?'+':'')+usd(e))+'<small style="display:block;font-size:12px">'+(e==null?'':pct(e/x.c))+'</small></td></tr>';}).join('')+'</tbody></table></div>':'');}
+function anLignes(A){return[['Ordres réels',anTr(A.O)],['Fictif',anTr(A.T)],['Signaux (100 $ chacun)',anTr(A.S)],['Cédé contre euros',eur(A.d.tot)],['Plus-value imposable',A.d.exo?'exonéré (sous 305 €)':eur(A.d.pv)],['Impôt estimé',A.d.exo?'0 €':eur(Math.max(0,A.d.pv)*(+D.reglages.taux_impot||0.3))]];}
+function renderAn(){var sel=$('an-y'),cur=sel.value,ys=evoSeries().map(function(p){return p.date.slice(0,4);}).filter(function(v,i,a){return a.indexOf(v)===i;}).sort().reverse();
+  sel.innerHTML=ys.map(function(y){return'<option'+(y===cur?' selected':'')+'>'+y+'</option>';}).join('');var Y=sel.value||ys[0],A=Y&&anData(Y);if(!A){$('an-out').innerHTML='<div class="empty">Pas encore de données.</div>';return;}
+  if(A.cour&&$('v-fisc').classList.contains('on'))anLoad();
+  $('an-out').innerHTML='<div class="kpis"><div class="kpi"><span class="k">Début → '+(A.cour?'aujourd\'hui':'fin')+'</span><span class="v" style="font-size:15px">'+eur(A.a.val)+' → '+eur(A.b.val)+'</span></div><div class="kpi"><span class="k">Résultat hors apports</span><span class="v '+(A.res>=0?'up':'down')+'">'+sEur(A.res)+'</span></div>'+
+    '<div class="kpi"><span class="k">Cours du BTC</span><span class="v">'+(A.btc==null?'—':pct(A.btc))+'</span></div><div class="kpi"><span class="k">Apports nets</span><span class="v">'+sEur(A.net)+'</span></div>'+
+    '<div class="kpi"><span class="k">Plus haut ('+dj(A.hi.date)+')</span><span class="v">'+eur(A.hi.val)+'</span></div><div class="kpi"><span class="k">Plus bas ('+dj(A.lo.date)+')</span><span class="v">'+eur(A.lo.val)+'</span></div></div>'+
+    '<div class="mk">'+anLignes(A).map(function(l){return'<div class="row" style="justify-content:space-between;font-size:13px;flex-wrap:nowrap"><span class="dim">'+l[0]+'</span><span class="num" style="text-align:right">'+l[1]+'</span></div>';}).join('')+'</div>'+anTables(Y,A);}
+$('an-y').addEventListener('change',renderAn);
+$('an-print').addEventListener('click',function(){var Y=$('an-y').value,A=Y&&anData(Y);if(!A)return;
+  var L=[[A.cour?'Valeur au début → aujourd\'hui':'Valeur début → fin',eur(A.a.val)+' → '+eur(A.b.val)],['Apports nets',sEur(A.net)],['Résultat hors apports',sEur(A.res)],['Cours du BTC (en €)',A.btc==null?'—':pct(A.btc)],['Plus haut',eur(A.hi.val)+' le '+A.hi.date],['Plus bas',eur(A.lo.val)+' le '+A.lo.date]].concat(anLignes(A));
+  var h='<!doctype html><meta charset="utf-8"><title>Merlin – bilan '+Y+'</title><style>body{font:14px/1.45 system-ui,sans-serif;color:#111;margin:24px;max-width:800px}h1{font-size:22px}table{border-collapse:collapse;width:100%;margin:10px 0 22px}td,th{border:1px solid #bbb;padding:5px 8px;text-align:left}small{color:#555;margin-left:6px}td.num,td.n{text-align:right;font-variant-numeric:tabular-nums}tr{break-inside:avoid}</style><h1>Bilan crypto '+Y+'</h1><table>'+L.map(function(l){return'<tr><td>'+l[0]+'</td><td class="n">'+l[1]+'</td></tr>';}).join('')+'</table>'+anTables(Y,A)+'<p style="font-size:12px;color:#555">Préparé par Merlin le '+today()+'. Valeurs estimées.</p><script>setTimeout(function(){print()},300)<\/script>';
+  var w=window.open(URL.createObjectURL(new Blob([h],{type:'text/html'})),'_blank');if(!w)toast('Autorise les fenêtres pour imprimer');});
+
 /* ---------- navigation ---------- */
 document.querySelectorAll('nav.tabs button').forEach(function(b){b.addEventListener('click',function(){
   document.querySelectorAll('nav.tabs button').forEach(function(x){x.classList.toggle('on',x===b);});
   document.querySelectorAll('section.view').forEach(function(s){s.classList.toggle('on',s.id===b.dataset.v);});
-  try{sessionStorage.setItem('merlin_tab',b.dataset.v);}catch(e){}window.scrollTo(0,0);});});
+  try{sessionStorage.setItem('merlin_tab',b.dataset.v);}catch(e){}if(b.dataset.v==='v-fisc')renderAn();window.scrollTo(0,0);});});
 try{var lt=sessionStorage.getItem('merlin_tab');if(lt){var bt=document.querySelector('nav.tabs button[data-v="'+lt+'"]');if(bt)bt.click();}}catch(e){}
 document.querySelectorAll('[data-close]').forEach(function(b){b.addEventListener('click',function(){b.closest('dialog').close();});});
 $('btn-refresh').addEventListener('click',function(){refreshPrices(true);ghSilentPull();});
@@ -1013,20 +1175,28 @@ function mergeArr(a,b){var m={};(b||[]).concat(a||[]).forEach(function(x){if(!x|
   return Object.keys(m).map(function(k){return m[k];}).filter(function(x){return!D.deleted[x.id];});}
 function merge(loc,rem){
   rem=norm(rem);Object.keys(rem.deleted).forEach(function(k){loc.deleted[k]=Math.max(loc.deleted[k]||0,rem.deleted[k]);});D.deleted=loc.deleted;
-  var o=norm(loc);['positions','idees','journal','historique','trading_realise','paper_trades','signal_tests'].forEach(function(k){o[k]=mergeArr(loc[k],rem[k]);});
+  var o=norm(loc);['positions','idees','journal','historique','trading_realise','paper_trades','signal_tests','ordres'].forEach(function(k){o[k]=mergeArr(loc[k],rem[k]);});
   o.fiscal.acquisitions=mergeArr(loc.fiscal.acquisitions,rem.fiscal.acquisitions);o.fiscal.cessions=mergeArr(loc.fiscal.cessions,rem.fiscal.cessions);
   o.reglages=(rem.reglages.u||0)>(loc.reglages.u||0)?rem.reglages:loc.reglages;o.deleted=loc.deleted;
   Object.keys(rem).forEach(function(k){if(!(k in o))o[k]=rem[k];});return o;}
+var pullAt=0;
+/* attend une synchro récente avant de modifier les ordres, pour ne pas écraser une version plus neuve */
+function apresSync(){if(!gh.token||gh.state==='bad'||Date.now()-pullAt<20*60000)return Promise.resolve();return ghPull(true);}
 function ghPull(silent){
   if(!gh.token)return Promise.resolve();
   if(!silent){$('sync-status').textContent='↻ Synchro…';$('sync-status').style.color='var(--warn)';}
-  return ghFetch().then(function(r){D=merge(D,r.data);gh.sha=r.sha;if(signalsSync()|ppNumAll())schedulePush();lsSet(DKEY,D);done();renderAll();refreshPrices();ghFetchHL();
-    if(JSON.stringify(norm(r.data))!==JSON.stringify(D))schedulePush(500);}).catch(fail);
+  return ghFetch().then(function(r){pullAt=Date.now();D=merge(D,r.data);gh.sha=r.sha;if(signalsSync()|ppNumAll())schedulePush();lsSet(DKEY,D);done();renderAll();refreshPrices();ghFetchHL();ghFetchEx();
+    if(JSON.stringify(norm(r.data))!==JSON.stringify(D))schedulePush(500);}).catch(function(e){pullAt=Date.now();fail(e);});
 }
 function ghFetchHL(){
   if(!gh.token)return;
   fetch('https://api.github.com/repos/'+GH.owner+'/'+GH.repo+'/contents/historique_long.json?ref='+GH.branch+'&t='+Date.now(),{headers:ghH(),cache:'no-store'})
   .then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){HL=JSON.parse(b64d(j.content));lsSet(HKEY,HL);renderEvo();}).catch(function(){});
+}
+function ghFetchEx(){
+  if(!gh.token)return;
+  fetch('https://api.github.com/repos/'+GH.owner+'/'+GH.repo+'/contents/soldes.json?ref='+GH.branch+'&t='+Date.now(),{headers:ghH(),cache:'no-store'})
+  .then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){EX=JSON.parse(b64d(j.content));lsSet(EKEY,EX);renderEx();renderOrd();}).catch(function(){});
 }
 function ghSilentPull(){if(!pushing&&gh.state!=='bad')ghPull(true);}
 function done(){gh.last=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});if(gh.state!=='ok')gh.state='ok';gh.err=null;ghSave();paintState();}
